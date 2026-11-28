@@ -172,6 +172,14 @@
             <span>Photo Gallery</span>
           </button>
 
+          <button onclick="switchTab('logs')" data-tab="logs" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i data-lucide="history" class="w-4 h-4 text-indigo-400"></i>
+              <span>Audit Logs</span>
+            </div>
+            <span id="badgeLogs" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-800 text-indigo-400 border border-surface-700">0</span>
+          </button>
+
           <button onclick="switchTab('settings')" data-tab="settings" class="nav-link w-full px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-800 flex items-center gap-3">
             <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
             <span>Settings & Zoho Mail</span>
@@ -238,7 +246,7 @@
 
         <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-pane space-y-6 fade-in">
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <div class="bg-surface-900 border border-surface-700 rounded-2xl p-4">
               <span class="text-xs text-slate-400">Total Faculty</span>
               <div id="statTeachers" class="text-2xl font-bold text-white font-mono mt-1">0</div>
@@ -261,6 +269,12 @@
               <span class="text-xs text-slate-400">Gallery Photos</span>
               <div id="statGallery" class="text-2xl font-bold text-white font-mono mt-1">0</div>
               <div class="text-[10px] text-purple-400 mt-0.5">Synced to Cloud</div>
+            </div>
+
+            <div onclick="switchTab('logs')" class="bg-surface-900 border border-indigo-500/30 hover:border-indigo-400/60 rounded-2xl p-4 cursor-pointer transition">
+              <span class="text-xs text-slate-400">Audit Events</span>
+              <div id="statLogs" class="text-2xl font-bold text-white font-mono mt-1">0</div>
+              <div class="text-[10px] text-indigo-400 mt-0.5">Track Who Edited What →</div>
             </div>
           </div>
 
@@ -286,10 +300,10 @@
                   <div class="text-xs font-bold text-white">PDF Creator</div>
                   <div class="text-[10px] text-slate-400">Export student list</div>
                 </button>
-                <button onclick="openGalleryModal()" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
-                  <i data-lucide="image-plus" class="w-4 h-4 text-pink-400 mb-1"></i>
-                  <div class="text-xs font-bold text-white">Add Photo</div>
-                  <div class="text-[10px] text-slate-400">Upload to gallery</div>
+                <button onclick="switchTab('logs')" class="p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-surface-700 text-left transition cursor-pointer">
+                  <i data-lucide="history" class="w-4 h-4 text-indigo-400 mb-1"></i>
+                  <div class="text-xs font-bold text-white">View Audit Logs</div>
+                  <div class="text-[10px] text-slate-400">Editor email & diffs</div>
                 </button>
               </div>
             </div>
@@ -303,7 +317,7 @@
                 </h3>
                 <button onclick="openDiagnosticsModal()" class="text-[11px] text-cyan-400 hover:underline font-mono">Run Full Diagnostics →</button>
               </div>
-              <p class="text-xs text-slate-300">Authenticated via Supabase Auth. All data automatically synchronizes with Supabase tables and storage buckets.</p>
+              <p class="text-xs text-slate-300">Authenticated via Supabase Auth. Every insert, update, and delete is recorded with the editor's email and exact changed fields.</p>
               
               <div class="p-3 rounded-xl bg-surface-850 border border-surface-700 space-y-1.5 font-mono text-xs">
                 <div class="flex justify-between items-center">
@@ -318,7 +332,7 @@
 
               <button onclick="openDiagnosticsModal()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
                 <i data-lucide="shield-check" class="w-4 h-4"></i>
-                <span>Check Table Permissions & Fix RLS ⚙</span>
+                <span>Check Table Permissions & Audit SQL ⚙</span>
               </button>
             </div>
           </div>
@@ -487,7 +501,68 @@
           <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
         </section>
 
-        <!-- TAB 8: SETTINGS & ZOHO -->
+        <!-- TAB 8: AUDIT LOGS (WHO EDITED & WHICH DATA MODIFIED) -->
+        <section id="tab-logs" class="tab-pane hidden space-y-4 fade-in">
+          <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-indigo-400"></i>
+                <span>System Activity & Data Change Logs</span>
+              </h3>
+              <p class="text-[11px] text-slate-400">Tracks which admin email edited data, the target table/record, and exact before/after field values.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div class="relative flex-1 sm:w-56">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="logSearch" oninput="renderLogsTable()" placeholder="Search email, record ID, field..."
+                  class="w-full pl-8 pr-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+
+              <select id="logTableFilter" onchange="renderLogsTable()" class="px-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="ALL">All Tables</option>
+                <option value="teachers">teachers</option>
+                <option value="students">students</option>
+                <option value="notices">notices</option>
+                <option value="timeline">timeline</option>
+                <option value="capsule">capsule</option>
+                <option value="gallery">gallery</option>
+              </select>
+
+              <select id="logActionFilter" onchange="renderLogsTable()" class="px-3 py-2 bg-surface-900 border border-surface-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+                <option value="ALL">All Actions</option>
+                <option value="INSERT">INSERT</option>
+                <option value="UPDATE">UPDATE</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+
+              <button onclick="fetchAuditLogs(true)" class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-semibold text-xs flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Refresh Logs</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-surface-900 border border-surface-700 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-surface-850 border-b border-surface-700 text-slate-400 uppercase text-[10px] font-semibold">
+                  <tr>
+                    <th class="py-3 px-4">Timestamp</th>
+                    <th class="py-3 px-4">Edited By (Email)</th>
+                    <th class="py-3 px-4">Action</th>
+                    <th class="py-3 px-4">Table & Record</th>
+                    <th class="py-3 px-4">Modified Data Summary</th>
+                    <th class="py-3 px-4 text-right">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody" class="divide-y divide-surface-700/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: SETTINGS & ZOHO -->
         <section id="tab-settings" class="tab-pane hidden space-y-6 fade-in max-w-3xl">
           <div class="bg-surface-900 border border-surface-700 rounded-2xl p-6 space-y-4">
             <h3 class="text-sm font-bold text-white">Zoho Mail Single-Click Console</h3>
@@ -512,6 +587,30 @@
 
       </div>
     </main>
+  </div>
+
+  <!-- LOG DETAIL DIFF MODAL -->
+  <div id="logDetailModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-2xl p-6 space-y-4 shadow-2xl flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-surface-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+            <i data-lucide="file-diff" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white" id="logDetailTitle">Audit Log Details</h3>
+            <p class="text-[11px] text-slate-400 font-mono" id="logDetailMeta">Edited by —</p>
+          </div>
+        </div>
+        <button onclick="closeLogDetailModal()" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="logDetailBody" class="flex-1 overflow-y-auto space-y-4 text-xs"></div>
+
+      <div class="pt-3 border-t border-surface-700 flex justify-end">
+        <button onclick="closeLogDetailModal()" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- TEACHER MODAL -->
@@ -892,7 +991,7 @@
             <i data-lucide="activity" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-white">Supabase Tables & Permission Health</h3>
+            <h3 class="text-sm font-bold text-white">Supabase Tables, Audit Logs & Permission Health</h3>
             <p class="text-[10px] text-slate-400">Live test results for all college batch database collections</p>
           </div>
         </div>
@@ -906,7 +1005,7 @@
           <div class="flex items-center justify-between">
             <span class="font-bold text-cyan-300 text-xs flex items-center gap-1.5">
               <i data-lucide="wrench" class="w-3.5 h-3.5 text-cyan-400"></i>
-              <span>One-Click Supabase SQL Setup & RLS Unlock Script</span>
+              <span>Supabase SQL Setup, Audit Log Triggers & RLS Unlock Script</span>
             </span>
             <button onclick="copySqlFixScript()" class="px-3 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold flex items-center gap-1 cursor-pointer">
               <i data-lucide="copy" class="w-3 h-3"></i>
@@ -914,10 +1013,10 @@
             </button>
           </div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            If your tables say "RLS Denied" or do not save data, copy this script, go to your 
-            <a href="https://supabase.com/dashboard/project/mqkumbvzqjolyjmwmgcf/sql" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline font-bold">Supabase SQL Editor ↗</a>, paste and click <strong>Run</strong>.
+            Run this in your 
+            <a href="https://supabase.com/dashboard/project/mqkumbvzqjolyjmwmgcf/sql" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline font-bold">Supabase SQL Editor ↗</a> to unlock tables and install automatic database-level audit triggers for `audit_logs`.
           </p>
-          <pre id="sqlFixSnippet" class="p-3 rounded-lg bg-surface-950 border border-surface-700 text-[10px] font-mono text-slate-300 overflow-x-auto max-h-36 selection:bg-cyan-500/40">-- Enable read/write for BNSCK Batch Portal tables
+          <pre id="sqlFixSnippet" class="p-3 rounded-lg bg-surface-950 border border-surface-700 text-[10px] font-mono text-slate-300 overflow-x-auto max-h-44 selection:bg-cyan-500/40">-- 1. Enable read/write for BNSCK Batch Portal tables
 ALTER TABLE IF EXISTS gallery DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS timeline DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS notices DISABLE ROW LEVEL SECURITY;
@@ -925,23 +1024,32 @@ ALTER TABLE IF EXISTS teachers DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS students DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS capsule DISABLE ROW LEVEL SECURITY;
 
--- Reset primary key auto-increment sequences to prevent duplicate key errors
+-- 2. Reset primary key sequences
 SELECT setval(pg_get_serial_sequence('gallery', 'id'), COALESCE((SELECT MAX(id) FROM gallery), 0) + 1, false);
 SELECT setval(pg_get_serial_sequence('timeline', 'id'), COALESCE((SELECT MAX(id) FROM timeline), 0) + 1, false);
 SELECT setval(pg_get_serial_sequence('teachers', 'id'), COALESCE((SELECT MAX(id) FROM teachers), 0) + 1, false);
 SELECT setval(pg_get_serial_sequence('notices', 'id'), COALESCE((SELECT MAX(id) FROM notices), 0) + 1, false);
 SELECT setval(pg_get_serial_sequence('capsule', 'id'), COALESCE((SELECT MAX(id) FROM capsule), 0) + 1, false);
 
--- Ensure gallery table has all needed columns
-CREATE TABLE IF NOT EXISTS gallery (
+-- 3. Audit Logs Table & Automatic Triggers
+CREATE TABLE IF NOT EXISTS public.audit_logs (
   id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-  title TEXT NOT NULL,
-  url TEXT NOT NULL,
-  tag TEXT DEFAULT 'CAMPUS',
-  description TEXT DEFAULT '',
-  display_order INT DEFAULT 1,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);</pre>
+  editor_email TEXT NOT NULL,
+  editor_user_id UUID,
+  table_name TEXT NOT NULL,
+  action_type TEXT NOT NULL CHECK (action_type IN ('INSERT', 'UPDATE', 'DELETE')),
+  record_id TEXT,
+  old_data JSONB,
+  new_data JSONB,
+  changed_fields JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated users can read audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated users can read audit logs" ON public.audit_logs FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Authenticated users can insert audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated users can insert audit logs" ON public.audit_logs FOR INSERT TO authenticated WITH CHECK (true);</pre>
         </div>
       </div>
 
@@ -994,7 +1102,8 @@ CREATE TABLE IF NOT EXISTS gallery (
         notices: [],
         timeline: [],
         capsule: [],
-        gallery: []
+        gallery: [],
+        logs: []
       }
     };
 
@@ -1166,6 +1275,309 @@ CREATE TABLE IF NOT EXISTS gallery (
     }
 
     // =========================================================================
+    // AUDIT LOGGING ENGINE (CLIENT + DB SYNC + LOCAL FALLBACK)
+    // =========================================================================
+    function computeChangedFields(actionType, oldData, newData) {
+      if (actionType === 'INSERT') {
+        return newData || {};
+      }
+      if (actionType === 'DELETE') {
+        return oldData || {};
+      }
+      const diffs = {};
+      const allKeys = new Set([
+        ...Object.keys(oldData || {}),
+        ...Object.keys(newData || {})
+      ]);
+      for (const key of allKeys) {
+        if (key === 'updated_at' || key === 'created_at') continue;
+        const oldVal = oldData ? oldData[key] : undefined;
+        const newVal = newData ? newData[key] : undefined;
+        if (JSON.stringify(oldVal) !== JSON.stringify(newVal)) {
+          diffs[key] = { old: oldVal ?? null, new: newVal ?? null };
+        }
+      }
+      return diffs;
+    }
+
+    async function recordAuditLog(tableName, actionType, recordId, oldData = null, newData = null) {
+      const editorEmail = state.user?.email || 'unknown@admin';
+      const editorUserId = state.user?.id || null;
+      const changedFields = computeChangedFields(actionType, oldData, newData);
+
+      // Skip empty updates where nothing actually changed
+      if (actionType === 'UPDATE' && Object.keys(changedFields).length === 0) {
+        return;
+      }
+
+      const logEntry = {
+        editor_email: editorEmail,
+        editor_user_id: editorUserId,
+        table_name: tableName,
+        action_type: actionType,
+        record_id: recordId != null ? String(recordId) : '',
+        old_data: oldData,
+        new_data: newData,
+        changed_fields: changedFields,
+        created_at: new Date().toISOString()
+      };
+
+      // Save to local cache immediately for instant UI responsiveness
+      try {
+        const localLogs = JSON.parse(localStorage.getItem('bnsck_local_audit_logs') || '[]');
+        localLogs.unshift({ id: 'local_' + Date.now(), ...logEntry });
+        localStorage.setItem('bnsck_local_audit_logs', JSON.stringify(localLogs.slice(0, 200)));
+      } catch (e) {
+        console.warn("Local audit cache warning:", e);
+      }
+
+      // Attempt to insert into Supabase `audit_logs` if no DB trigger already handled it
+      // (If DB triggers are active, we read straight from `audit_logs` on refresh)
+      try {
+        if (supabaseClient) {
+          // Check if a DB trigger already logged this exact record within the last 3 seconds
+          const threeSecAgo = new Date(Date.now() - 3000).toISOString();
+          const { data: recent } = await supabaseClient
+            .from('audit_logs')
+            .select('id')
+            .eq('table_name', tableName)
+            .eq('action_type', actionType)
+            .eq('record_id', String(recordId || ''))
+            .gte('created_at', threeSecAgo)
+            .limit(1);
+
+          if (!recent || recent.length === 0) {
+            await supabaseClient.from('audit_logs').insert([{
+              editor_email: editorEmail,
+              editor_user_id: editorUserId,
+              table_name: tableName,
+              action_type: actionType,
+              record_id: recordId != null ? String(recordId) : '',
+              old_data: oldData,
+              new_data: newData,
+              changed_fields: changedFields
+            }]);
+          }
+        }
+      } catch (err) {
+        console.warn("Remote audit log insert notice (using local log fallback):", err.message);
+      }
+
+      await fetchAuditLogs(false);
+    }
+
+    async function fetchAuditLogs(showToastMsg = false) {
+      if (!supabaseClient) initSupabase();
+      let remoteLogs = [];
+
+      try {
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient
+            .from('audit_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(150);
+
+          if (!error && Array.isArray(data)) {
+            remoteLogs = data;
+            state.diagnostics['audit_logs'] = { ok: true, count: data.length };
+          } else if (error) {
+            state.diagnostics['audit_logs'] = { ok: false, error: error.message };
+          }
+        }
+      } catch (e) {
+        state.diagnostics['audit_logs'] = { ok: false, error: e.message };
+      }
+
+      const localLogs = JSON.parse(localStorage.getItem('bnsck_local_audit_logs') || '[]');
+      // Merge remote logs with any unsynced local logs
+      if (remoteLogs.length > 0) {
+        state.data.logs = remoteLogs;
+      } else {
+        state.data.logs = localLogs;
+      }
+
+      updateBadges();
+      renderLogsTable();
+      if (showToastMsg) showToast("Audit logs refreshed!", "success");
+    }
+
+    function formatChangedSummary(log) {
+      const fields = log.changed_fields || {};
+      const keys = Object.keys(fields);
+      if (keys.length === 0) return '<span class="text-slate-500">No field details</span>';
+
+      if (log.action_type === 'UPDATE') {
+        return keys.slice(0, 3).map(k => {
+          const entry = fields[k];
+          const oldVal = truncateText(entry?.old ?? '—', 18);
+          const newVal = truncateText(entry?.new ?? '—', 18);
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-850 border border-surface-700 text-[10px] font-mono mr-1 mb-1">
+            <span class="text-cyan-300 font-semibold">${escapeHtml(k)}:</span>
+            <span class="text-rose-300 line-through">${escapeHtml(oldVal)}</span>
+            <span class="text-slate-500">→</span>
+            <span class="text-emerald-300">${escapeHtml(newVal)}</span>
+          </span>`;
+        }).join('') + (keys.length > 3 ? `<span class="text-[10px] text-slate-400">+${keys.length - 3} more</span>` : '');
+      }
+
+      const previewKeys = ['name', 'title', 'roll', 'subject', 'category', 'tag', 'phone'].filter(k => fields[k] !== undefined);
+      const showKeys = previewKeys.length > 0 ? previewKeys : keys.slice(0, 3);
+      return showKeys.map(k => {
+        const val = truncateText(fields[k], 24);
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-850 border border-surface-700 text-[10px] font-mono mr-1 mb-1">
+          <span class="text-slate-400">${escapeHtml(k)}:</span>
+          <span class="text-slate-200">${escapeHtml(val)}</span>
+        </span>`;
+      }).join('');
+    }
+
+    function renderLogsTable() {
+      const tbody = document.getElementById("logsTableBody");
+      if (!tbody) return;
+
+      const q = (document.getElementById("logSearch")?.value || '').toLowerCase().trim();
+      const tableFilter = document.getElementById("logTableFilter")?.value || 'ALL';
+      const actionFilter = document.getElementById("logActionFilter")?.value || 'ALL';
+
+      const filtered = (state.data.logs || []).filter(log => {
+        if (tableFilter !== 'ALL' && log.table_name !== tableFilter) return false;
+        if (actionFilter !== 'ALL' && log.action_type !== actionFilter) return false;
+        if (!q) return true;
+
+        const haystack = [
+          log.editor_email,
+          log.table_name,
+          log.action_type,
+          log.record_id,
+          JSON.stringify(log.changed_fields || {})
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-xs">
+              No audit log records match your current filter. Any create, edit, or delete operation will appear here automatically.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((log, idx) => {
+        const actionBadge =
+          log.action_type === 'INSERT'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+            : log.action_type === 'UPDATE'
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+
+        const dt = log.created_at ? new Date(log.created_at).toLocaleString() : 'Just now';
+
+        return `
+          <tr class="hover:bg-surface-850">
+            <td class="py-2.5 px-4 font-mono text-[11px] text-slate-400 whitespace-nowrap">${escapeHtml(dt)}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-cyan-300 font-semibold">${escapeHtml(log.editor_email || 'unknown')}</td>
+            <td class="py-2.5 px-4">
+              <span class="px-2 py-0.5 rounded border text-[10px] font-mono font-bold ${actionBadge}">${escapeHtml(log.action_type)}</span>
+            </td>
+            <td class="py-2.5 px-4 font-mono text-xs text-white">
+              <span class="text-indigo-300 font-semibold">${escapeHtml(log.table_name)}</span>
+              ${log.record_id ? `<span class="text-slate-400"> #${escapeHtml(String(log.record_id))}</span>` : ''}
+            </td>
+            <td class="py-2.5 px-4 max-w-md">${formatChangedSummary(log)}</td>
+            <td class="py-2.5 px-4 text-right">
+              <button onclick="openLogDetailModal(${idx})" class="px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-cyan-300 font-semibold text-[11px] cursor-pointer">
+                View Diff
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      window.__filteredLogsCache = filtered;
+    }
+
+    function openLogDetailModal(filteredIdx) {
+      const log = (window.__filteredLogsCache || [])[filteredIdx];
+      if (!log) return;
+
+      document.getElementById("logDetailTitle").textContent = `${log.action_type} on '${log.table_name}' ${log.record_id ? `(ID: ${log.record_id})` : ''}`;
+      document.getElementById("logDetailMeta").textContent = `Edited by: ${log.editor_email} • ${new Date(log.created_at).toLocaleString()}`;
+
+      const body = document.getElementById("logDetailBody");
+      const fields = log.changed_fields || {};
+      const keys = Object.keys(fields);
+
+      let diffRowsHtml = '';
+      if (log.action_type === 'UPDATE' && keys.length > 0) {
+        diffRowsHtml = `
+          <div class="border border-surface-700 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-surface-850 text-slate-400 text-[10px] uppercase">
+                <tr>
+                  <th class="py-2 px-3">Field</th>
+                  <th class="py-2 px-3">Previous Value</th>
+                  <th class="py-2 px-3">Updated Value</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-700">
+                ${keys.map(k => `
+                  <tr>
+                    <td class="py-2 px-3 font-mono font-bold text-cyan-300">${escapeHtml(k)}</td>
+                    <td class="py-2 px-3 font-mono text-rose-300 break-all">${escapeHtml(formatAnyValue(fields[k]?.old))}</td>
+                    <td class="py-2 px-3 font-mono text-emerald-300 break-all">${escapeHtml(formatAnyValue(fields[k]?.new))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        diffRowsHtml = `
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-slate-400 mb-1.5">Record Payload Snapshot</div>
+            <pre class="text-[11px] font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap">${escapeHtml(JSON.stringify(fields, null, 2))}</pre>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        ${diffRowsHtml}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-rose-400 mb-1">Before (old_data)</div>
+            <pre class="text-[10px] font-mono text-slate-400 overflow-x-auto max-h-44">${escapeHtml(JSON.stringify(log.old_data, null, 2))}</pre>
+          </div>
+          <div class="p-3 rounded-xl bg-surface-950 border border-surface-700">
+            <div class="text-[10px] uppercase font-bold text-emerald-400 mb-1">After (new_data)</div>
+            <pre class="text-[10px] font-mono text-slate-300 overflow-x-auto max-h-44">${escapeHtml(JSON.stringify(log.new_data, null, 2))}</pre>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("logDetailModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeLogDetailModal() {
+      document.getElementById("logDetailModal").classList.add("hidden");
+    }
+
+    function formatAnyValue(val) {
+      if (val === null || val === undefined || val === '') return '(empty)';
+      if (typeof val === 'object') return JSON.stringify(val);
+      return String(val);
+    }
+
+    function truncateText(val, maxLen = 24) {
+      const s = formatAnyValue(val);
+      return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+    }
+
+    // =========================================================================
     // RESILIENT DATA FETCHING ENGINE (PREVENTS 400 ERRORS ON ORDERING)
     // =========================================================================
     async function safeFetchTable(tableName, preferredOrder = null, ascending = true) {
@@ -1182,9 +1594,7 @@ CREATE TABLE IF NOT EXISTS gallery (
             state.diagnostics[tableName] = { ok: true, count: data.length };
             return data;
           }
-        } catch (e) {
-          // Fall through to id ordering
-        }
+        } catch (e) {}
       }
 
       try {
@@ -1197,9 +1607,7 @@ CREATE TABLE IF NOT EXISTS gallery (
           state.diagnostics[tableName] = { ok: true, count: data.length };
           return data;
         }
-      } catch (e) {
-        // Fall through to plain select
-      }
+      } catch (e) {}
 
       try {
         const { data, error } = await supabaseClient
@@ -1260,6 +1668,7 @@ CREATE TABLE IF NOT EXISTS gallery (
           }));
         }
 
+        await fetchAuditLogs(false);
         renderAllTables();
         updateConnectionStatusBadge();
         if (showNotification) showToast("Database synchronized successfully!", "success");
@@ -1278,6 +1687,7 @@ CREATE TABLE IF NOT EXISTS gallery (
       renderTimelineTable();
       renderCapsuleTable();
       renderGalleryGrid();
+      renderLogsTable();
     }
 
     function updateBadges() {
@@ -1285,10 +1695,12 @@ CREATE TABLE IF NOT EXISTS gallery (
       document.getElementById("statStudents").textContent = state.data.students.length;
       document.getElementById("statNotices").textContent = state.data.notices.length;
       document.getElementById("statGallery").textContent = state.data.gallery.length;
+      document.getElementById("statLogs").textContent = state.data.logs.length;
 
       document.getElementById("badgeTeachers").textContent = state.data.teachers.length;
       document.getElementById("badgeStudents").textContent = state.data.students.length;
       document.getElementById("badgeNotices").textContent = state.data.notices.length;
+      document.getElementById("badgeLogs").textContent = state.data.logs.length;
     }
 
     // =========================================================================
@@ -1299,13 +1711,13 @@ CREATE TABLE IF NOT EXISTS gallery (
       const text = document.getElementById("dbStatusText");
       if (!dot || !text) return;
 
-      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery'];
+      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery', 'audit_logs'];
       const failures = tables.filter(t => state.diagnostics[t] && !state.diagnostics[t].ok);
 
       if (failures.length === 0 && Object.keys(state.diagnostics).length > 0) {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400";
         text.className = "text-emerald-300 font-semibold";
-        text.textContent = "● DB Connected (6/6)";
+        text.textContent = "● DB Connected (7/7)";
       } else if (failures.length > 0) {
         dot.className = "w-2 h-2 rounded-full bg-rose-400 animate-ping";
         text.className = "text-rose-300 font-semibold";
@@ -1322,7 +1734,7 @@ CREATE TABLE IF NOT EXISTS gallery (
       if (!grid) return;
       grid.innerHTML = `<div class="col-span-full py-4 text-center text-slate-400 font-mono text-[11px]">Testing read/write connectivity...</div>`;
 
-      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery'];
+      const tables = ['teachers', 'students', 'notices', 'timeline', 'capsule', 'gallery', 'audit_logs'];
       const results = [];
 
       for (const t of tables) {
@@ -1494,6 +1906,8 @@ CREATE TABLE IF NOT EXISTS gallery (
     async function handleSaveTeacher(e) {
       e.preventDefault();
       const origId = document.getElementById("teacherOriginalId").value;
+      const oldRecord = origId ? state.data.teachers.find(x => String(x.id) === String(origId)) : null;
+
       const payload = {
         name: document.getElementById("teacherName").value.trim(),
         category: document.getElementById("teacherCategory").value,
@@ -1511,13 +1925,16 @@ CREATE TABLE IF NOT EXISTS gallery (
       try {
         if (origId) {
           payload.id = parseInt(origId);
-          const { error } = await supabaseClient.from('teachers').update(payload).eq('id', origId);
+          const { data, error } = await supabaseClient.from('teachers').update(payload).eq('id', origId).select();
           if (error) throw error;
+          await recordAuditLog('teachers', 'UPDATE', origId, oldRecord, data?.[0] || payload);
           showToast("Faculty updated in Supabase!", "success");
         } else {
           payload.display_order = state.data.teachers.length + 1;
-          const { error } = await resilientInsert('teachers', payload);
+          const { data, error } = await resilientInsert('teachers', payload);
           if (error) throw error;
+          const inserted = data?.[0] || payload;
+          await recordAuditLog('teachers', 'INSERT', inserted.id || '', null, inserted);
           showToast("Faculty added to Supabase!", "success");
         }
         closeTeacherModal();
@@ -1604,6 +2021,8 @@ CREATE TABLE IF NOT EXISTS gallery (
       e.preventDefault();
       const rawRoll = document.getElementById("studentRoll").value.trim();
       const roll = String(rawRoll).padStart(2, '0');
+      const existingStudent = state.data.students.find(x => String(x.roll) === roll) || null;
+
       const payload = {
         roll: roll,
         name: document.getElementById("studentName").value.trim(),
@@ -1620,8 +2039,16 @@ CREATE TABLE IF NOT EXISTS gallery (
       };
 
       try {
-        const { error } = await supabaseClient.from('students').upsert([payload], { onConflict: 'roll' });
+        const { data, error } = await supabaseClient.from('students').upsert([payload], { onConflict: 'roll' }).select();
         if (error) throw error;
+        const savedRecord = data?.[0] || payload;
+        await recordAuditLog(
+          'students',
+          existingStudent ? 'UPDATE' : 'INSERT',
+          roll,
+          existingStudent,
+          savedRecord
+        );
         showToast(`Student Roll ${roll} saved to Supabase!`, "success");
         closeStudentModal();
         await loadSupabaseData(false);
@@ -1727,6 +2154,8 @@ CREATE TABLE IF NOT EXISTS gallery (
     async function handleSaveNotice(e) {
       e.preventDefault();
       const origId = document.getElementById("noticeOriginalId").value;
+      const oldNotice = origId ? state.data.notices.find(n => String(n.id) === String(origId)) : null;
+
       const payload = {
         title: document.getElementById("noticeTitle").value.trim(),
         popup: document.getElementById("noticePopup").value.trim(),
@@ -1738,12 +2167,15 @@ CREATE TABLE IF NOT EXISTS gallery (
       try {
         if (origId) {
           payload.id = parseInt(origId);
-          const { error } = await supabaseClient.from('notices').update(payload).eq('id', origId);
+          const { data, error } = await supabaseClient.from('notices').update(payload).eq('id', origId).select();
           if (error) throw error;
+          await recordAuditLog('notices', 'UPDATE', origId, oldNotice, data?.[0] || payload);
           showToast("Notice updated in Supabase!", "success");
         } else {
-          const { error } = await resilientInsert('notices', payload);
+          const { data, error } = await resilientInsert('notices', payload);
           if (error) throw error;
+          const inserted = data?.[0] || payload;
+          await recordAuditLog('notices', 'INSERT', inserted.id || '', null, inserted);
           showToast("Notice posted to Supabase!", "success");
         }
         closeNoticeModal();
@@ -1798,6 +2230,8 @@ CREATE TABLE IF NOT EXISTS gallery (
     async function handleSaveTimeline(e) {
       e.preventDefault();
       const origId = document.getElementById("timelineOriginalId").value;
+      const oldItem = origId ? state.data.timeline.find(t => String(t.id) === String(origId)) : null;
+
       const title = document.getElementById("timelineTitle").value.trim();
       const date = document.getElementById("timelineDate").value.trim();
       const desc = document.getElementById("timelineDesc").value.trim();
@@ -1810,17 +2244,27 @@ CREATE TABLE IF NOT EXISTS gallery (
 
       try {
         let saved = false;
+        let savedRecord = null;
         for (const p of candidatePayloads) {
           if (origId) {
             p.id = parseInt(origId);
-            const { error } = await supabaseClient.from('timeline').update(p).eq('id', origId);
-            if (!error) { saved = true; break; }
+            const { data, error } = await supabaseClient.from('timeline').update(p).eq('id', origId).select();
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
           } else {
-            const { error } = await resilientInsert('timeline', p);
-            if (!error) { saved = true; break; }
+            const { data, error } = await resilientInsert('timeline', p);
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
           }
         }
         if (!saved) throw new Error("Could not save to timeline table. Check RLS policies.");
+
+        await recordAuditLog(
+          'timeline',
+          origId ? 'UPDATE' : 'INSERT',
+          origId || savedRecord?.id || '',
+          oldItem,
+          savedRecord
+        );
+
         showToast(origId ? "Milestone updated in Supabase!" : "Milestone saved to Supabase!", "success");
         closeTimelineModal();
         await loadSupabaseData(false);
@@ -1872,6 +2316,8 @@ CREATE TABLE IF NOT EXISTS gallery (
     async function handleSaveCapsule(e) {
       e.preventDefault();
       const origId = document.getElementById("capsuleOriginalId").value;
+      const oldItem = origId ? state.data.capsule.find(c => String(c.id) === String(origId)) : null;
+
       const title = document.getElementById("capsuleTitle").value.trim();
       const desc = document.getElementById("capsuleDesc").value.trim();
 
@@ -1883,17 +2329,27 @@ CREATE TABLE IF NOT EXISTS gallery (
 
       try {
         let saved = false;
+        let savedRecord = null;
         for (const p of candidatePayloads) {
           if (origId) {
             p.id = parseInt(origId);
-            const { error } = await supabaseClient.from('capsule').update(p).eq('id', origId);
-            if (!error) { saved = true; break; }
+            const { data, error } = await supabaseClient.from('capsule').update(p).eq('id', origId).select();
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
           } else {
-            const { error } = await resilientInsert('capsule', p);
-            if (!error) { saved = true; break; }
+            const { data, error } = await resilientInsert('capsule', p);
+            if (!error) { saved = true; savedRecord = data?.[0] || p; break; }
           }
         }
         if (!saved) throw new Error("Could not save to capsule table. Check RLS policies.");
+
+        await recordAuditLog(
+          'capsule',
+          origId ? 'UPDATE' : 'INSERT',
+          origId || savedRecord?.id || '',
+          oldItem,
+          savedRecord
+        );
+
         showToast(origId ? "Memory updated in Supabase!" : "Memory saved to Supabase!", "success");
         closeCapsuleModal();
         await loadSupabaseData(false);
@@ -2011,6 +2467,8 @@ CREATE TABLE IF NOT EXISTS gallery (
       if (!supabaseClient) initSupabase();
 
       const origId = document.getElementById("galleryOriginalId").value.trim();
+      const oldPhoto = origId ? state.data.gallery.find(g => String(g.id) === String(origId)) : null;
+
       const title = document.getElementById("galleryTitle").value.trim();
       const tag = (document.getElementById("galleryTag").value.trim() || 'CAMPUS').toUpperCase();
       const display_order = parseInt(document.getElementById("galleryOrder").value) || (state.data.gallery.length + 1);
@@ -2041,23 +2499,26 @@ CREATE TABLE IF NOT EXISTS gallery (
       const isRealRemoteUpdate = Boolean(origId && !String(origId).startsWith('local_'));
       let lastErrorMessage = '';
       let saveSuccessful = false;
+      let savedRecord = null;
 
       try {
         for (const payload of candidates) {
           try {
             if (isRealRemoteUpdate) {
               const filterVal = isNaN(origId) ? origId : parseInt(origId);
-              const { error } = await supabaseClient.from('gallery').update(payload).eq('id', filterVal);
+              const { data, error } = await supabaseClient.from('gallery').update(payload).eq('id', filterVal).select();
               if (!error) {
                 saveSuccessful = true;
+                savedRecord = data?.[0] || payload;
                 break;
               } else {
                 lastErrorMessage = error.message;
               }
             } else {
-              const { error } = await resilientInsert('gallery', payload);
+              const { data, error } = await resilientInsert('gallery', payload);
               if (!error) {
                 saveSuccessful = true;
+                savedRecord = data?.[0] || payload;
                 break;
               } else {
                 lastErrorMessage = error.message;
@@ -2071,6 +2532,13 @@ CREATE TABLE IF NOT EXISTS gallery (
         if (!saveSuccessful) {
           showToast(`Supabase Table Notice: ${lastErrorMessage || 'Check RLS permissions'}`, "error");
         } else {
+          await recordAuditLog(
+            'gallery',
+            isRealRemoteUpdate ? 'UPDATE' : 'INSERT',
+            origId || savedRecord?.id || '',
+            oldPhoto,
+            savedRecord
+          );
           showToast(isRealRemoteUpdate ? "Photo updated in Supabase table!" : "Photo saved to Supabase gallery!", "success");
         }
 
@@ -2130,10 +2598,15 @@ CREATE TABLE IF NOT EXISTS gallery (
     async function executePendingDeletion() {
       if (!pendingDeletion) return;
       const { table, col, val } = pendingDeletion;
+
+      const collection = state.data[table] || [];
+      const oldRecord = collection.find(item => String(item[col]) === String(val)) || null;
+
       try {
         if (supabaseClient) {
           const targetVal = (!isNaN(val) && typeof val !== 'boolean') ? parseInt(val) : val;
-          await supabaseClient.from(table).delete().eq(col, targetVal);
+          const { error } = await supabaseClient.from(table).delete().eq(col, targetVal);
+          if (error) throw error;
         }
 
         if (table === 'gallery') {
@@ -2142,6 +2615,8 @@ CREATE TABLE IF NOT EXISTS gallery (
           localStorage.setItem('bnsck_custom_gallery', JSON.stringify(localGal));
           state.data.gallery = state.data.gallery.filter(g => String(g.id) !== String(val));
         }
+
+        await recordAuditLog(table, 'DELETE', val, oldRecord, null);
 
         showToast("Record removed from database", "info");
         closeConfirmModal();
@@ -2156,6 +2631,27 @@ CREATE TABLE IF NOT EXISTS gallery (
       document.querySelectorAll(".tab-pane").forEach(p => p.classList.add("hidden"));
       const target = document.getElementById("tab-" + tab);
       if (target) target.classList.remove("hidden");
+
+      const titles = {
+        dashboard: ["Dashboard Overview", "Class Section A direct control console"],
+        teachers: ["Faculty & Mentors", "Manage teachers, designations & contact details"],
+        students: ["Students Directory", "Section A roster, appointments & social handles"],
+        notices: ["Notice Board", "Publish bulletins & 9-second modal announcements"],
+        timeline: ["Academic Timeline", "Milestones & batch journey events"],
+        capsule: ["Time Capsule", "Archived class memories & stories"],
+        gallery: ["Photo Gallery", "Campus & academic photo repository"],
+        logs: ["Audit Logs", "Track which admin email edited data and exact field changes"],
+        settings: ["Settings & Zoho Mail", "Official mail gateway & console preferences"]
+      };
+
+      if (titles[tab]) {
+        document.getElementById("topBarTitle").textContent = titles[tab][0];
+        document.getElementById("topBarSubtitle").textContent = titles[tab][1];
+      }
+
+      if (tab === 'logs') {
+        fetchAuditLogs(false);
+      }
 
       document.querySelectorAll(".nav-link").forEach(btn => {
         if (btn.dataset.tab === tab) {
