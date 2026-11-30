@@ -2062,7 +2062,7 @@ CREATE POLICY "Authenticated users can insert audit logs" ON public.audit_logs F
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
 
-        doc.setFillColor(135,206,235);
+        doc.setFillColor(0,0,128);
         doc.rect(0, 0, 210, 297, 'F');
 
         doc.setTextColor(0, 229, 255);
@@ -2091,7 +2091,8 @@ CREATE POLICY "Authenticated users can insert audit logs" ON public.audit_logs F
           body: tableRows,
           theme: 'grid',
           headStyles: { fillColor: [0,0,0], textColor: 255, fontStyle: 'bold', fontSize: 9 },
-          styles: { fontSize: 8, textColor: [226, 232, 240], cellPadding: 2.5 }
+          styles: { fontSize: 8, textColor: [226, 232, 240], fillColor: [14, 23, 42], cellPadding: 2.5 },
+          alternateRowStyles: { fillColor: [14, 23, 42] }
           
         });
 
